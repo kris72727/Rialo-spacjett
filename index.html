@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Space Jet Game</title>
+<style>
+  body { margin: 0; overflow: hidden; background: black; color: white; font-family: Arial, sans-serif; }
+  canvas { display: block; margin: 0 auto; background: #000; border: 1px solid #fff; }
+  #score { position: fixed; top: 10px; left: 10px; font-size: 20px; }
+</style>
+</head>
+<body>
+<div id="score">Score: 0</div>
+<canvas id="gameCanvas" width="600" height="400"></canvas>
+<script>
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+
+  let score = 0;
+  let jet = { x: 50, y: 200, width: 40, height: 20, dy: 0 };
+  const gravity = 0.5;
+  const jetSpeed = -8;
+  let obstacles = [];
+  let frame = 0;
+  let gameOver = false;
+
+  function drawJet() {
+    ctx.fillStyle = 'cyan';
+    ctx.fillRect(jet.x, jet.y, jet.width, jet.height);
+    // Jet wings
+    ctx.fillRect(jet.x + 10, jet.y - 10, 20, 10);
+  }
+
+  function drawObstacle(obst) {
+    ctx.fillStyle = 'red';
+    ctx.fillRect(obst.x, obst.y, obst.width, obst.height);
+  }
+
+  function addObstacle() {
+    let height = Math.floor(Math.random() * 150) + 20;
+    let gap = 100;
+    // top obstacle
+    obstacles.push({ x: 600, y: 0, width: 20, height: height });
+    // bottom obstacle
+    obstacles.push({ x: 600, y: height + gap, width: 20, height: 400 - (height + gap) });
+  }
+
+  function update() {
+    if(gameOver) return;
+
+    frame++;
+    // Clear screen
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // Gravity effect
+    jet.dy += gravity;
+    jet.y += jet.dy;
+
+    // Prevent jet from going off screen
+    if(jet.y + jet.height > canvas.height || jet.y < 0) {
+      gameOver = true;
+    }
+
+    // Draw jet
+    drawJet();
+
+    // Add obstacles intermittently
+    if(frame % 90 === 0) {
+      addObstacle();
+    }
+
+    // Move and draw obstacles
+    for(let i = obstacles.length - 1; i >= 0; i--) {
+      obstacles[i].x -= 4;
+      drawObstacle(obstacles[i]);
+
+      // Collision detection
+      if(
+        jet.x < obstacles[i].x + obstacles[i].width &&
+        jet.x + jet.width > obstacles[i].x &&
+        jet.y < obstacles[i].y + obstacles[i].height &&
+        jet.y + jet.height > obstacles[i].y
+      ) {
+        gameOver = true;
+      }
+
+      // Remove off-screen obstacles & increase score
+      if(obstacles[i].x + obstacles[i].width < 0) {
+        obstacles.splice(i, 1);
+        score++;
+        document.getElementById('score').innerText = 'Score: ' + score;
+      }
+    }
+
+    if(!gameOver) {
+      requestAnimationFrame(update);
+    } else {
+      ctx.fillStyle = 'white';
+      ctx.font = '36px Arial';
+      ctx.fillText('Game Over!', 200, 200);
+    }
+  }
+
+  function jump() {
+    jet.dy = jetSpeed;
+  }
+
+  window.addEventListener('keydown', (e) => {
+    if(e.code === 'Space') {
+      jump();
+    }
+  });
+
+  update();
+</script>
+</body>
+</html>
